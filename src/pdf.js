@@ -60,7 +60,7 @@ function drawHeader(doc, challan, copy) {
   doc.roundedRect(lx, 30, lw, 17, 3).lineWidth(0.9).stroke('#111');
   doc.fillColor('#111').text(label, lx, 35, { width: lw, align: 'center', characterSpacing: 0.6 });
 
-  doc.font('Helvetica-Bold').fontSize(17).text('E-CHALLAN', 214, 92, { lineBreak: false });
+  doc.font('Helvetica-Bold').fontSize(17).text('e-CHALLAN', 214, 92, { lineBreak: false });
 
   // Address block (right aligned, bold lead-ins as in the book)
   const lines = [
