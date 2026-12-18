@@ -1,3 +1,78 @@
-node_modules/
+# ------------------------------------------------------------
+#  E-Challan: files Git should never track
+# ------------------------------------------------------------
+
+# --- Secrets / environment --------------------------------
+# .env holds the MongoDB password and JWT_SECRET. Never commit it.
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+
+# --- Dependencies -----------------------------------------
+node_modules/
+.npm/
+.pnpm-store/
+.yarn/
+jspm_packages/
+
+# --- Logs --------------------------------------------------
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Runtime / process data -------------------------------
+pids/
+*.pid
+*.seed
+*.pid.lock
+.pm2/
+
+# --- Generated output -------------------------------------
+# Challan PDFs downloaded or saved while testing
+*.pdf
+tmp/
+temp/
+out/
+coverage/
+.nyc_output/
+
+# --- Python helpers (used to preview PDFs) ----------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# --- Tool caches -------------------------------------------
 .playwright-mcp/
+.cache/
+.eslintcache
+*.tsbuildinfo
+
+# --- Editors / IDEs ---------------------------------------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+*.sublime-workspace
+
+# --- Operating system files -------------------------------
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
