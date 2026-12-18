@@ -22,6 +22,8 @@ const TABLE_TOP = 232;
 const HEAD_H = 40;
 const TABLE_BOTTOM = 690;
 const CELL_PAD = 5;
+const TOTAL_H = 24;      // "TOTAL" row at the foot of the table
+const TOTAL_TOP = TABLE_BOTTOM - TOTAL_H;
 
 function fmtDate(d) {
   const dt = new Date(d);
@@ -115,12 +117,13 @@ function drawHeader(doc, challan, copy) {
     .text('Please receive the following material in good condition.', L, 217, { lineBreak: false });
 }
 
-function drawTableFrame(doc, bottom, subBottom = bottom) {
+/** subBottom: where the Item/Model/Serial lines stop; bodyBottom: where the S.No. line stops. */
+function drawTableFrame(doc, bottom, subBottom = bottom, bodyBottom = bottom) {
   const midY = TABLE_TOP + HEAD_H / 2; // line between "PRODUCT DESCRIPTION" and its sub-headings
   doc.lineWidth(1.3).strokeColor('#111');
   doc.rect(L, TABLE_TOP, R - L, bottom - TABLE_TOP).stroke();
   doc.moveTo(L, TABLE_TOP + HEAD_H).lineTo(R, TABLE_TOP + HEAD_H).stroke();
-  doc.moveTo(COL_SNO, TABLE_TOP).lineTo(COL_SNO, bottom).stroke();
+  doc.moveTo(COL_SNO, TABLE_TOP).lineTo(COL_SNO, bodyBottom).stroke();
   doc.moveTo(COL_QTY, TABLE_TOP).lineTo(COL_QTY, bottom).stroke();
   // Product description split into Item | Model | Serial No.
   doc.lineWidth(0.9);
@@ -224,9 +227,22 @@ function noteBlockHeight(doc, note) {
   return Math.min(h, NOTE_MAX_H) + 10;
 }
 
-function drawNote(doc, note, h) {
+/** Total quantity across all rows (a blank or non-numeric quantity counts as 1, as in the app). */
+function totalQty(items) {
+  return items.reduce((s, it) => s + (Number(it.quantity) || 1), 0);
+}
+
+function drawTotalRow(doc, total) {
+  doc.lineWidth(1.3).strokeColor('#111').moveTo(L, TOTAL_TOP).lineTo(R, TOTAL_TOP).stroke();
+  const ty = TOTAL_TOP + (TOTAL_H - 11) / 2 + 1;
+  doc.fillColor('#111').font('Helvetica-Bold').fontSize(11)
+    .text('TOTAL ITEMS', L, ty, { width: COL_QTY - L - 2 * CELL_PAD, align: 'right', lineBreak: false })
+    .text(String(total), COL_QTY + CELL_PAD, ty, { width: R - COL_QTY - 2 * CELL_PAD, align: 'center', lineBreak: false });
+}
+
+function drawNote(doc, note, h, bottom = TABLE_BOTTOM) {
   const x = COL_SNO + CELL_PAD, w = DESC_W;
-  const top = TABLE_BOTTOM - CELL_PAD - h;
+  const top = bottom - CELL_PAD - h;
   doc.save().rect(x, top, w, h).fill('#fdecec').restore();
   doc.lineWidth(1.1).rect(x, top, w, h).stroke(NOTE_RED);
   doc.fillColor(NOTE_RED).fontSize(NOTE_FS)
@@ -254,11 +270,15 @@ function paginate(doc, items, rowsBottom) {
   return pages;
 }
 
-function drawCopy(doc, challan, copy, pages, note, noteH) {
+function drawCopy(doc, challan, copy, pages, note, noteH, total) {
   pages.forEach((rows, pi) => {
+    const last = pi === pages.length - 1;
+    // The total row is only drawn on the last page; the space is reserved on every page
+    const bodyBottom = last ? TOTAL_TOP : TABLE_BOTTOM;
     doc.addPage();
     drawHeader(doc, challan, copy);
-    drawTableFrame(doc, TABLE_BOTTOM, noteH ? TABLE_BOTTOM - CELL_PAD - noteH : TABLE_BOTTOM);
+    drawTableFrame(doc, TABLE_BOTTOM, noteH ? TOTAL_TOP - CELL_PAD - noteH : bodyBottom, bodyBottom);
+    if (last) drawTotalRow(doc, total);
     let y = TABLE_TOP + HEAD_H + CELL_PAD + 2;
     for (const r of rows) {
       doc.fillColor('#111').font('Helvetica').fontSize(BODY_FS);
@@ -267,7 +287,7 @@ function drawCopy(doc, challan, copy, pages, note, noteH) {
       doc.text(r.quantity, COL_QTY + CELL_PAD, y, { width: R - COL_QTY - 2 * CELL_PAD, align: 'center' });
       y += r.h;
     }
-    if (noteH) drawNote(doc, note, noteH);
+    if (noteH) drawNote(doc, note, noteH, TOTAL_TOP);
     drawFooter(doc, pi + 1, pages.length);
   });
 }
@@ -291,10 +311,12 @@ function renderChallan(challan, stream, copies = Object.keys(COPY_LABELS)) {
   const note = (challan.note || '').trim();
   const noteH = noteBlockHeight(doc, note);
   // Item rows stop above the note, which sits at the bottom of the description column
-  const rowsBottom = TABLE_BOTTOM - (noteH ? noteH + CELL_PAD + 4 : 0);
-  const pages = paginate(doc, challan.items || [], rowsBottom);
+  // and above the total row.
+  const rowsBottom = TOTAL_TOP - (noteH ? noteH + CELL_PAD + 4 : 0);
+  const items = challan.items || [];
+  const pages = paginate(doc, items, rowsBottom);
 
-  for (const copy of copies) drawCopy(doc, challan, copy, pages, note, noteH);
+  for (const copy of copies) drawCopy(doc, challan, copy, pages, note, noteH, totalQty(items));
 
   doc.end();
   return doc;
