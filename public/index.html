@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>E-Challan · M Intergraph Systems</title>
+  <link rel="icon" href="favicon.png" type="image/png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="logo.png" alt="" class="brand-mark" />
+      <div>
+        <div class="brand-name">M Intergraph Systems</div>
+        <div class="brand-sub">E-Challan</div>
+      </div>
+    </div>
+    <nav id="nav" hidden>
+      <div class="nav-tabs">
+        <a href="#/" data-nav="list" class="nav-tab">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+          Challans
+        </a>
+        <a href="#/users" data-nav="users" class="nav-tab admin-only" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>
+          Users
+        </a>
+      </div>
+      <a href="#/new" class="btn btn-primary btn-new" data-nav="new">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        New Challan
+      </a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <div class="user-menu">
+        <button type="button" class="user-btn" id="user-btn" aria-haspopup="menu" aria-expanded="false">
+          <span class="avatar" id="user-avatar"></span>
+          <span class="user-text"><span id="user-name"></span><span class="role-badge" id="user-role"></span></span>
+          <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="user-drop" id="user-drop" role="menu" hidden>
+          <div class="drop-head">
+            <span class="avatar avatar-lg" id="drop-avatar"></span>
+            <div>
+              <div class="drop-name" id="drop-name"></div>
+              <div class="drop-user" id="drop-user"></div>
+            </div>
+          </div>
+          <button type="button" role="menuitem" id="change-pw-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>
+            Change password
+          </button>
+          <div class="drop-sep"></div>
+          <button type="button" role="menuitem" id="logout-btn" class="danger">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>
+            Log out
+          </button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="app"></main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="leave-dialog" class="leave-dialog" aria-labelledby="leave-title">
+    <h2 id="leave-title">Discard this challan?</h2>
+    <p>You have entered details that are not saved. If you leave now, the data will be lost.</p>
+    <div class="form-actions">
+      <button type="button" class="btn" id="leave-no">Stay and keep editing</button>
+      <button type="button" class="btn btn-danger-solid" id="leave-yes">Discard &amp; leave</button>
+    </div>
+  </dialog>
+
+
+  <!-- Change own password -->
+  <dialog id="pw-dialog" class="leave-dialog">
+    <form id="pw-form" novalidate>
+      <h2 class="plain">Change password</h2>
+      <label>Current password <input type="password" name="current" autocomplete="current-password" required /></label>
+      <label>New password <input type="password" name="password" autocomplete="new-password" minlength="6" required /></label>
+      <label>Repeat new password <input type="password" name="password2" autocomplete="new-password" required /></label>
+      <div class="form-actions">
+        <button type="button" class="btn" id="pw-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary">Change password</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Login / first-run admin setup -->
+  <template id="tpl-login">
+    <div class="login-wrap">
+      <form class="card login-card" id="login-form" novalidate>
+        <img src="logo.png" alt="" class="login-logo" />
+        <h1 id="login-title">Sign in</h1>
+        <p class="login-sub" id="login-sub">M Intergraph Systems · E-Challan</p>
+        <label class="setup-only" hidden>Your name <input name="name" autocomplete="name" maxlength="80" /></label>
+        <label>Username <input name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required /></label>
+        <label>Password <input type="password" name="password" autocomplete="current-password" required /></label>
+        <label class="setup-only" hidden>Repeat password <input type="password" name="password2" autocomplete="new-password" /></label>
+        <p class="login-error" id="login-error" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-block" id="login-btn">Sign in</button>
+      </form>
+    </div>
+  </template>
+
+  <!-- Users (admin) -->
+  <template id="tpl-users">
+    <section class="card">
+      <div class="card-head"><h1>Users</h1></div>
+      <form id="user-form" class="user-form" novalidate>
+        <h2>Add a user</h2>
+        <div class="user-form-grid">
+          <label>Name <input name="name" maxlength="80" required /></label>
+          <label>Username <input name="username" autocapitalize="off" spellcheck="false" required placeholder="e.g. ravi" /></label>
+          <label>Password <input type="password" name="password" autocomplete="new-password" minlength="6" required placeholder="min. 6 characters" /></label>
+          <label>Role
+            <select name="role"><option value="user">User: create &amp; edit own challans</option><option value="admin">Admin: everything</option></select>
+          </label>
+          <button type="submit" class="btn btn-primary">Add user</button>
+        </div>
+      </form>
+      <div class="table-wrap">
+        <table class="list users-list">
+          <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th class="num">Challans</th><th class="actions-col"></th></tr></thead>
+          <tbody id="user-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </template>
+
+  <!-- List view -->
+  <template id="tpl-list">
+    <section class="card list-card">
+      <div class="card-head list-head">
+        <div>
+          <h1>Challans</h1>
+          <div class="list-count" id="list-count">&nbsp;</div>
+        </div>
+        <div class="list-filters">
+          <label class="filter-select admin-only" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+            <select id="by-filter" aria-label="Created by"><option value="">All users</option></select>
+          </label>
+          <label class="search-box">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+            <input type="search" id="search" placeholder="Search challan no., party, item, serial no.…" aria-label="Search challans" />
+          </label>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="list challan-list">
+          <thead>
+            <tr><th>Challan</th><th>M/s (Party)</th><th>Items</th><th>Date</th><th class="admin-only" hidden>Created by</th><th class="actions-col"></th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="pager" id="pager"></div>
+    </section>
+  </template>
+
+  <!-- Create / edit form -->
+  <template id="tpl-form">
+    <form class="challan-form" id="challan-form" novalidate>
+      <div class="form-top">
+        <div>
+          <a href="#/" class="back-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Challans
+          </a>
+          <h1 id="form-title">New Challan</h1>
+        </div>
+        <div class="no-badge">
+          <span class="no-label">Challan No.</span>
+          <span class="no-value"><span class="hash">#</span><span id="form-no">—</span></span>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <section class="panel">
+          <header class="panel-head">
+            <span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 10h.01M15 10h.01"/></svg></span>
+            <div><h2>M/s (Party)</h2><p>Who the material is going to</p></div>
+          </header>
+          <label>Company / customer name <span class="req">*</span>
+            <input name="partyName" required maxlength="120" placeholder="e.g. Tata Projects Ltd." />
+          </label>
+          <div class="two-col">
+            <label>Address line 1 <input name="address1" maxlength="120" placeholder="Street, area" /></label>
+            <label>Address line 2 <input name="address2" maxlength="120" placeholder="City, PIN" /></label>
+          </div>
+        </section>
+
+        <section class="panel">
+          <header class="panel-head">
+            <span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+            <div><h2>Challan details</h2><p>Date printed on the challan</p></div>
+          </header>
+          <label>Date <span class="req">*</span><input type="date" name="date" required /></label>
+          <div class="summary">
+            <div class="stat"><span class="stat-value" id="sum-serials">0</span><span class="stat-label">Serials</span></div>
+            <div class="stat"><span class="stat-value" id="sum-qty">0</span><span class="stat-label">Total qty</span></div>
+            <div class="stat"><span class="stat-value" id="sum-types">0</span><span class="stat-label">Products</span></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <header class="panel-head">
+          <span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></span>
+          <div><h2>Material</h2><p>Please receive the following material in good condition</p></div>
+          <span id="scan-count" class="count-pill"></span>
+        </header>
+
+        <div class="scan-bar">
+          <div class="scan-field">
+            <label for="item-box"><span class="step">1</span>Item name</label>
+            <input id="item-box" autocomplete="off" placeholder="e.g. Desktop PC" />
+          </div>
+          <div class="scan-field">
+            <label for="model-box"><span class="step">2</span>Model no.</label>
+            <input id="model-box" autocomplete="off" placeholder="Type or scan model no." />
+          </div>
+          <div class="scan-field serial-field">
+            <label for="scan-box"><span class="step">3</span>Scan serial number</label>
+            <div class="scan-input">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
+              <input id="scan-box" autocomplete="off" placeholder="Scan with barcode gun, or type serial" />
+              <kbd>Enter ↵</kbd>
+            </div>
+          </div>
+          <p class="scan-hint">Set the item name and model once, then scan each serial. Every serial gets its own row with that item and model. Change them when you start a different product.</p>
+        </div>
+
+        <div class="items-wrap">
+          <table class="items">
+            <thead><tr><th class="sno">#</th><th class="item">Item name</th><th class="model">Model no.</th><th>Serial no.</th><th class="qty">Qty</th><th class="del"></th></tr></thead>
+            <tbody id="items"></tbody>
+          </table>
+        </div>
+        <button type="button" class="add-row" id="add-item">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add row manually
+        </button>
+      </section>
+
+      <section class="panel note-panel">
+        <header class="panel-head">
+          <span class="panel-icon note-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>
+          <div><h2>Note <span class="optional">optional</span></h2><p>Printed in red at the bottom of the product description</p></div>
+          <span class="note-count" id="note-count"></span>
+        </header>
+        <textarea name="note" rows="2" maxlength="400" placeholder="e.g. Units given on demo for 15 days"></textarea>
+      </section>
+
+      <div class="action-bar">
+        <div class="action-sum" id="action-sum">No serials scanned yet</div>
+        <div class="form-actions">
+          <a href="#/" class="btn">Cancel</a>
+          <button type="submit" class="btn btn-primary btn-save" id="save-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Save Challan
+          </button>
+        </div>
+      </div>
+    </form>
+  </template>
+
+  <!-- View: preview + downloads -->
+  <template id="tpl-view">
+    <section class="card">
+      <div class="card-head">
+        <h1>Challan <span id="v-no"></span></h1>
+        <div class="btn-row">
+          <a class="btn" id="v-edit">Edit</a>
+          <button class="btn btn-danger" id="v-delete">Delete</button>
+          <button class="btn btn-primary" id="v-download">Download PDF (Original + Duplicate)</button>
+        </div>
+      </div>
+      <div class="meta" id="v-meta"></div>
+      <div class="audit" id="v-audit" hidden></div>
+      <div class="note-view" id="v-note" hidden></div>
+      <iframe id="v-frame" class="preview" title="Challan PDF preview"></iframe>
+    </section>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
