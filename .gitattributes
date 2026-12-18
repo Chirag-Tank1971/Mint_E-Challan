@@ -1,0 +1,16 @@
+# Normalise line endings: LF in the repository, native on checkout
+* text=auto
+
+# Always treat these as text (shows real diffs, renders on GitHub)
+*.md   text diff
+*.js   text diff
+*.json text diff
+*.html text diff
+*.css  text diff
+.env.example text
+
+# Binary files: never touch line endings
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.pdf  binary
