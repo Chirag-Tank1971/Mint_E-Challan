@@ -530,6 +530,19 @@ async function renderForm(id) {
 }
 
 /* ---------- view ---------- */
+/** Sizes the PDF preview to fill the rest of the window, so the page itself
+ *  does not scroll; only the PDF does. Small windows fall back to a minimum height. */
+function fitPreview() {
+  const f = $('#v-frame');
+  if (!f) return;
+  const card = f.closest('.card');
+  const top = f.getBoundingClientRect().top + window.scrollY;
+  const below = parseFloat(getComputedStyle(card).paddingBottom) + 1   // card padding + border
+              + parseFloat(getComputedStyle(app).marginBottom);          // space under the card
+  f.style.height = Math.max(420, window.innerHeight - top - below) + 'px';
+}
+window.addEventListener('resize', fitPreview);
+
 async function renderView(id) {
   let c;
   try { c = await api(`/api/challans/${id}`); } catch (e) { toast(e.message, true); location.hash = '#/'; return; }
@@ -554,6 +567,7 @@ async function renderView(id) {
   }
 
   $('#v-frame').src = `/api/challans/${c._id}/pdf#view=FitH`;
+  fitPreview();
   $('#v-download').addEventListener('click', (e) => downloadPdf(c, e.currentTarget));
   $('#v-delete').addEventListener('click', async () => {
     if (!(await askConfirm(`Delete challan ${fmtNo(c.challanNo)}?`, 'This cannot be undone. The challan number will not be reused.', 'Delete', 'Cancel'))) return;

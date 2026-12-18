@@ -10,6 +10,12 @@
   --radius: 10px;
 }
 * { box-sizing: border-box; }
+/* slim, light scrollbars that match the app */
+html { scrollbar-width: thin; scrollbar-color: #c3c8d1 transparent; scrollbar-gutter: stable; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c3c8d1; border-radius: 999px; border: 2px solid var(--bg, #f4f5f7); }
+::-webkit-scrollbar-thumb:hover { background: #9aa1ad; }
 body {
   margin: 0;
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -393,7 +399,7 @@ select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border
 .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 .tabs .spacer { flex: 1; }
 .tabs .link { margin-left: 14px; }
-.preview { width: 100%; height: 78vh; border: 1px solid var(--line); border-radius: 8px; background: #e9ebef; }
+.preview { display: block; width: 100%; height: 78vh; border: 1px solid var(--line); border-radius: 10px; background: #e9ebef; }
 
 .toast {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
