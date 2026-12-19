@@ -146,7 +146,7 @@ function drawTableFrame(doc, bottom, subBottom = bottom, bodyBottom = bottom) {
     .text('SERIAL NO.', COL_SERIAL, midY + 5, { width: COL_QTY - COL_SERIAL, align: 'center' });
 }
 
-function drawFooter(doc, pageNo, pageCount) {
+function drawFooter(doc, pageNo, pageCount, createdBy) {
   doc.fillColor('#111').font('Helvetica').fontSize(11.5)
     .text('Goods once sold will not be taken back.', L, TABLE_BOTTOM + 12, { lineBreak: false });
 
@@ -167,6 +167,14 @@ function drawFooter(doc, pageNo, pageCount) {
   doc.font('Helvetica-Bold').fontSize(11.5).text(coTxt, fx + forW, SIGN_Y, { lineBreak: false });
 
   doc.font('Helvetica').fontSize(11.5).text("Receiver's Signature", L + 12, SIGN_Y, { lineBreak: false });
+
+  // Challans made before user accounts existed have no creator
+  if (createdBy) {
+    doc.font('Helvetica').fontSize(9).fillColor('#111');
+    let text = `Created by: ${createdBy}`;
+    while (doc.widthOfString(text) > 235) text = `${text.replace(/…$/, '').slice(0, -1)}…`;
+    doc.text(text, R - doc.widthOfString(text), SIGN_Y + 17, { lineBreak: false });
+  }
 
   if (pageCount > 1) {
     doc.font('Helvetica').fontSize(7.5).fillColor('#555')
@@ -311,7 +319,7 @@ function drawCopy(doc, challan, copy, pages, note, noteH, total) {
       y += r.h;
     }
     if (noteH) drawNote(doc, note, noteH, TOTAL_TOP);
-    drawFooter(doc, pi + 1, pages.length);
+    drawFooter(doc, pi + 1, pages.length, challan.createdBy?.name);
   });
 }
 

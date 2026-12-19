@@ -281,10 +281,10 @@ function checkDispatched(tr) {
   api(`/api/serials/${encodeURIComponent(s)}${editingId ? `?exclude=${editingId}` : ''}`).then((d) => {
     if (!d.challans.length || descOf(tr) !== s) return;
     const c = d.challans[0];
-    badge.textContent = `⚠ Already on challan ${fmtNo(c.challanNo)} (${c.partyName}, ${fmtDate(c.date)})`;
+    badge.textContent = `⚠ Already on challan ${fmtNo(c.challanNo)} (${[c.partyName, fmtDate(c.date)].filter(Boolean).join(', ')})`;
     badge.hidden = false;
     tr.classList.add('warn-row');
-    toast(`⚠ ${s} already on challan ${fmtNo(c.challanNo)} — ${c.partyName}`, true);
+    toast(`⚠ ${s} already on challan ${fmtNo(c.challanNo)}${c.partyName ? ` — ${c.partyName}` : ''}`, true);
   }).catch(() => {});
 }
 

@@ -27,7 +27,8 @@ app.use('/api', auth.requireAuth);
 const isAdmin = (req) => req.user.role === 'admin';
 const byUser = (u) => ({ id: u._id, name: u.name, username: u.username });
 const isOwner = (req, c) => c.createdBy?.id && String(c.createdBy.id) === String(req.user._id);
-/** Users may edit only challans they created; the admin may edit any. */
+/** Users may see and edit only challans they created; the admin may see and edit any. */
+const canView = (req, c) => isAdmin(req) || isOwner(req, c);
 const canEdit = (req, c) => isAdmin(req) || isOwner(req, c);
 /** Only the admin sees who created / edited each challan. */
 function shape(req, c) {
@@ -67,8 +68,12 @@ app.get('/api/serials/:serial', wrap(async (req, res) => {
   // Serial numbers are entered as the product description (older challans may have them in items.serials)
   const filter = { $or: [{ 'items.description': exact }, { 'items.serials': exact }] };
   if (mongoose.isValidObjectId(req.query.exclude)) filter._id = { $ne: req.query.exclude };
-  const found = await Challan.find(filter, { challanNo: 1, partyName: 1, date: 1 }).sort({ challanNo: -1 }).limit(5).lean();
-  res.json({ serial: req.params.serial, challans: found });
+  const found = await Challan.find(filter, { challanNo: 1, partyName: 1, date: 1, 'createdBy.id': 1 }).sort({ challanNo: -1 }).limit(5).lean();
+  // Duplicates are flagged across all users, but the party on someone else's challan stays hidden
+  const challans = found.map((c) => ({
+    _id: c._id, challanNo: c.challanNo, date: c.date, ...(canView(req, c) && { partyName: c.partyName }),
+  }));
+  res.json({ serial: req.params.serial, challans });
 }));
 
 app.get('/api/next-number', wrap(async (req, res) => {
@@ -80,8 +85,9 @@ app.get('/api/challans', wrap(async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const limit = 20;
   const filter = {};
-  // Admin can filter by creator (?by=<userId>)
-  if (isAdmin(req) && mongoose.isValidObjectId(req.query.by)) filter['createdBy.id'] = req.query.by;
+  // Users list only their own challans; the admin sees all and can filter by creator (?by=<userId>)
+  if (!isAdmin(req)) filter['createdBy.id'] = req.user._id;
+  else if (mongoose.isValidObjectId(req.query.by)) filter['createdBy.id'] = req.query.by;
   if (q) {
     const re = new RegExp(escapeRe(q), 'i');
     filter.$or = [{ partyName: re }, { address1: re }, { address2: re }, { 'items.description': re }, { 'items.model': re }, { 'items.itemName': re }, { 'items.ticketLocation': re }, { 'items.serials': re }];
@@ -96,7 +102,7 @@ app.get('/api/challans', wrap(async (req, res) => {
 
 app.get('/api/challans/:id', wrap(async (req, res) => {
   const c = await Challan.findById(req.params.id).lean();
-  if (!c) return res.status(404).json({ error: 'Challan not found' });
+  if (!c || !canView(req, c)) return res.status(404).json({ error: 'Challan not found' });
   res.json(shape(req, c));
 }));
 
@@ -111,8 +117,7 @@ app.post('/api/challans', wrap(async (req, res) => {
 
 app.put('/api/challans/:id', wrap(async (req, res) => {
   const c = await Challan.findById(req.params.id);
-  if (!c) return res.status(404).json({ error: 'Challan not found' });
-  if (!canEdit(req, c)) return res.status(403).json({ error: 'You can only edit challans you created' });
+  if (!c || !canEdit(req, c)) return res.status(404).json({ error: 'Challan not found' });
   Object.assign(c, pickBody(req.body), { updatedBy: byUser(req.user) });
   await c.save();
   res.json(shape(req, c));
@@ -127,7 +132,7 @@ app.delete('/api/challans/:id', auth.requireAdmin, wrap(async (req, res) => {
 // One PDF holding the Original Copy followed by the Duplicate Copy (?download=1 to force download)
 app.get('/api/challans/:id/pdf', wrap(async (req, res) => {
   const c = await Challan.findById(req.params.id).lean();
-  if (!c) return res.status(404).json({ error: 'Challan not found' });
+  if (!c || !canView(req, c)) return res.status(404).json({ error: 'Challan not found' });
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `${req.query.download ? 'attachment' : 'inline'}; filename="E-Challan-${fmtNo(c.challanNo)}.pdf"`);
   renderChallan(c, res);

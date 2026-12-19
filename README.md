@@ -25,14 +25,16 @@ npm start                 # http://localhost:3000
 
 | | User | Admin |
 |---|---|---|
-| View, search and download every challan | ✓ | ✓ |
+| View, search and download challans | only their own | all |
 | Create challans (one shared number series) | ✓ | ✓ |
 | Edit a challan | only their own | all |
 | Delete a challan | ✗ | ✓ |
-| See who created or last edited a challan | ✗ | ✓ (list column, *All users* filter, line on the challan page) |
+| See who created or last edited a challan in the app | ✗ | ✓ (list column, *All users* filter, line on the challan page) |
 | Manage users | ✗ | ✓ |
 
-The server enforces these rules on every API call, not only in the screens. Logins are kept in an httpOnly cookie for 7 days. 10 wrong passwords in 15 minutes for one username blocks further tries for a while. Challans made before accounts existed show **—** as the creator.
+The server enforces these rules on every API call, not only in the screens. Logins are kept in an httpOnly cookie for 7 days. 10 wrong passwords in 15 minutes for one username blocks further tries for a while. Challans made before accounts existed show **—** as the creator and are visible to the admin only.
+
+The creator's name is printed at the bottom right of every PDF page (*Created by: …*).
 
 ## Features
 
@@ -46,7 +48,7 @@ The server enforces these rules on every API call, not only in the screens. Logi
   - Type the **Ticket ID / Location** and press Enter, then the **Item Name** and press Enter, then type or scan the **Model No.** and press Enter to jump to the serial box. All three stay set for every serial scanned after them.
   - Scan each serial with the USB or Bluetooth barcode gun. Each scan adds a row with the current ticket ID / location, item name, model, serial and quantity 1. Scanning while no field is selected also works.
   - You can type a serial and press Enter, or paste a list.
-  - A serial already on this challan is rejected with a warning beep. A serial already on *another* challan is flagged with ⚠ and the earlier challan number.
+  - A serial already on this challan is rejected with a warning beep. A serial already on *another* challan is flagged with ⚠ and the earlier challan number, even if another user made it (the party name is then hidden).
   - Search finds challans by serial number.
 - Long item lists continue onto more pages. Each page is a complete challan sheet with its own header, footer and seal.
 
@@ -85,7 +87,7 @@ Every `/api` route except `/api/auth/*` needs a login.
 | GET    | `/api/challans?q=&page=&by=<userId>`   | List and search (`by` is for the admin only) |
 | GET    | `/api/next-number`                     | Shows the next number without reserving it |
 | POST   | `/api/challans`                        | `{partyName, address1, address2, date, note, items:[{ticketLocation, itemName, model, description /* serial no. */, quantity}]}` |
-| GET    | `/api/serials/:serial?exclude=<id>`    | Which challans already have this serial |
+| GET    | `/api/serials/:serial?exclude=<id>`    | Which challans already have this serial (`partyName` only for challans you may view) |
 | GET    | `/api/challans/:id`                    |                                        |
 | PUT    | `/api/challans/:id`                    | Creator or admin                       |
 | DELETE | `/api/challans/:id`                    | Admin only                             |
