@@ -36,15 +36,15 @@ The server enforces these rules on every API call, not only in the screens. Logi
 
 ## Features
 
-- Create, edit, delete and search challans. Search matches the challan number, party, address or item.
+- Create, edit, delete and search challans. Search matches the challan number, party, address, ticket ID / location or item.
 - Challan numbers come from an atomic counter in MongoDB, so two users saving at once never get the same number.
 - A PDF preview in the browser showing both copies.
 - **Download PDF (Original + Duplicate)** saves `E-Challan-<no>.pdf` with both copies.
 - Challan numbers start at **00001** and print as 5 digits.
 - **Note:** an optional note (up to 400 characters), printed in a red box at the bottom of the Product Description column.
-- **Item name + Model No. + barcode-gun serial entry.** Each item has an item name, a model number and a serial number. The PDF prints them as `Item name  Model No.: …  S/N: …`.
-  - Type the **Item Name** and press Enter, then type or scan the **Model No.** and press Enter to jump to the serial box. Both stay set for every serial scanned after them.
-  - Scan each serial with the USB or Bluetooth barcode gun. Each scan adds a row with the current item name, model, serial and quantity 1. Scanning while no field is selected also works.
+- **Ticket ID / Location + Item name + Model No. + barcode-gun serial entry.** Each item has an optional ticket ID / location, an item name, a model number and a serial number. The PDF prints each in its own column.
+  - Type the **Ticket ID / Location** and press Enter, then the **Item Name** and press Enter, then type or scan the **Model No.** and press Enter to jump to the serial box. All three stay set for every serial scanned after them.
+  - Scan each serial with the USB or Bluetooth barcode gun. Each scan adds a row with the current ticket ID / location, item name, model, serial and quantity 1. Scanning while no field is selected also works.
   - You can type a serial and press Enter, or paste a list.
   - A serial already on this challan is rejected with a warning beep. A serial already on *another* challan is flagged with ⚠ and the earlier challan number.
   - Search finds challans by serial number.
@@ -84,7 +84,7 @@ Every `/api` route except `/api/auth/*` needs a login.
 | PATCH  | `/api/users/:id`                       | Admin: `{name, role, active, password}` |
 | GET    | `/api/challans?q=&page=&by=<userId>`   | List and search (`by` is for the admin only) |
 | GET    | `/api/next-number`                     | Shows the next number without reserving it |
-| POST   | `/api/challans`                        | `{partyName, address1, address2, date, note, items:[{itemName, model, description /* serial no. */, quantity}]}` |
+| POST   | `/api/challans`                        | `{partyName, address1, address2, date, note, items:[{ticketLocation, itemName, model, description /* serial no. */, quantity}]}` |
 | GET    | `/api/serials/:serial?exclude=<id>`    | Which challans already have this serial |
 | GET    | `/api/challans/:id`                    |                                        |
 | PUT    | `/api/challans/:id`                    | Creator or admin                       |

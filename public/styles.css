@@ -228,15 +228,15 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 
 /* scan panel */
 .scan-bar {
-  display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 14px;
+  display: grid; grid-template-columns: 1.1fr 1fr 1fr 1.6fr; gap: 14px;
   background: linear-gradient(180deg, #f8f5fc, #f3eefa); border: 1px solid #e4daf1; border-radius: 12px;
   padding: 14px 16px 12px; margin-bottom: 16px;
 }
 .scan-bar label { display: flex; align-items: center; gap: 8px; color: var(--accent); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 7px; }
 .step { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 11px; letter-spacing: 0; }
-#item-box, #model-box, #scan-box { margin: 0; height: 46px; font-size: 15px; background: #fff; border: 1.5px solid #d9cceb; }
+#ticket-box, #item-box, #model-box, #scan-box { margin: 0; height: 46px; font-size: 15px; background: #fff; border: 1.5px solid #d9cceb; }
 #model-box, #scan-box { font-family: var(--mono); font-weight: 600; letter-spacing: .3px; }
-#item-box { font-weight: 500; }
+#ticket-box, #item-box { font-weight: 500; }
 #model-box::placeholder, #scan-box::placeholder { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-weight: 400; letter-spacing: 0; color: #8a909a; }
 .scan-input { position: relative; display: flex; align-items: center; }
 .scan-input svg { position: absolute; left: 12px; width: 22px; height: 22px; color: var(--accent); pointer-events: none; }
@@ -253,8 +253,9 @@ table.items td { padding: 6px 8px; border-bottom: 1px solid #eef0f3; vertical-al
 table.items tbody tr:last-child td { border-bottom: 0; }
 table.items tbody tr:hover { background: #fcfbfe; }
 table.items th.sno, table.items td.sno { width: 52px; text-align: center; }
-table.items th.item, table.items td.item { width: 24%; }
-table.items th.model, table.items td.model { width: 21%; }
+table.items th.ticket, table.items td.ticket { width: 19%; }
+table.items th.item, table.items td.item { width: 19%; }
+table.items th.model, table.items td.model { width: 19%; }
 table.items th.qty, table.items td.qty { width: 84px; }
 table.items th.del, table.items td.del { width: 48px; }
 .sno-num { display: inline-grid; place-items: center; min-width: 26px; height: 26px; margin-top: 6px; border-radius: 7px; background: var(--bg); color: var(--muted); font-size: 12.5px; font-weight: 700; }
@@ -307,7 +308,7 @@ textarea[name=note].has-note:focus { border-color: #c00000; box-shadow: 0 0 0 3p
   .form-grid { gap: 0; }
   .scan-bar { grid-template-columns: 1fr; }
   .items-wrap { overflow-x: auto; }
-  table.items { min-width: 640px; }
+  table.items { min-width: 800px; }
 }
 
 /* accounts */

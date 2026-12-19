@@ -145,7 +145,7 @@
           </label>
           <label class="search-box">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
-            <input type="search" id="search" placeholder="Search challan no., party, item, serial no.…" aria-label="Search challans" />
+            <input type="search" id="search" placeholder="Search challan, party, ticket, item, serial…" aria-label="Search challans" />
           </label>
         </div>
       </div>
@@ -215,27 +215,31 @@
 
         <div class="scan-bar">
           <div class="scan-field">
-            <label for="item-box"><span class="step">1</span>Item name</label>
+            <label for="ticket-box"><span class="step">1</span>Ticket ID / Location</label>
+            <input id="ticket-box" autocomplete="off" placeholder="Ticket no. or site" />
+          </div>
+          <div class="scan-field">
+            <label for="item-box"><span class="step">2</span>Item name</label>
             <input id="item-box" autocomplete="off" placeholder="e.g. Desktop PC" />
           </div>
           <div class="scan-field">
-            <label for="model-box"><span class="step">2</span>Model no.</label>
+            <label for="model-box"><span class="step">3</span>Model no.</label>
             <input id="model-box" autocomplete="off" placeholder="Type or scan model no." />
           </div>
           <div class="scan-field serial-field">
-            <label for="scan-box"><span class="step">3</span>Scan serial number</label>
+            <label for="scan-box"><span class="step">4</span>Scan serial number</label>
             <div class="scan-input">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
-              <input id="scan-box" autocomplete="off" placeholder="Scan with barcode gun, or type serial" />
+              <input id="scan-box" autocomplete="off" placeholder="Scan or type serial" />
               <kbd>Enter ↵</kbd>
             </div>
           </div>
-          <p class="scan-hint">Set the item name and model once, then scan each serial. Every serial gets its own row with that item and model. Change them when you start a different product.</p>
+          <p class="scan-hint">Set the ticket ID / location, item name and model once, then scan each serial. Every serial gets its own row with those details. Change them when you start a different ticket or product.</p>
         </div>
 
         <div class="items-wrap">
           <table class="items">
-            <thead><tr><th class="sno">#</th><th class="item">Item name</th><th class="model">Model no.</th><th>Serial no.</th><th class="qty">Qty</th><th class="del"></th></tr></thead>
+            <thead><tr><th class="sno">#</th><th class="ticket">Ticket ID / Location</th><th class="item">Item name</th><th class="model">Model no.</th><th>Serial no.</th><th class="qty">Qty</th><th class="del"></th></tr></thead>
             <tbody id="items"></tbody>
           </table>
         </div>

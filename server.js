@@ -47,6 +47,7 @@ function pickBody(b = {}) {
     note: String(b.note || '').trim().slice(0, 400),
     items: (Array.isArray(b.items) ? b.items : [])
       .map((i) => ({
+        ticketLocation: String(i.ticketLocation || '').trim(),
         itemName: String(i.itemName || '').trim(),
         model: String(i.model || '').trim(),
         description: String(i.description || '').trim(),
@@ -83,7 +84,7 @@ app.get('/api/challans', wrap(async (req, res) => {
   if (isAdmin(req) && mongoose.isValidObjectId(req.query.by)) filter['createdBy.id'] = req.query.by;
   if (q) {
     const re = new RegExp(escapeRe(q), 'i');
-    filter.$or = [{ partyName: re }, { address1: re }, { address2: re }, { 'items.description': re }, { 'items.model': re }, { 'items.itemName': re }, { 'items.serials': re }];
+    filter.$or = [{ partyName: re }, { address1: re }, { address2: re }, { 'items.description': re }, { 'items.model': re }, { 'items.itemName': re }, { 'items.ticketLocation': re }, { 'items.serials': re }];
     if (/^\d+$/.test(q)) filter.$or.push({ challanNo: Number(q) });
   }
   const [rows, total] = await Promise.all([

@@ -15,9 +15,10 @@ const COPY_LABELS = {
 const L = 36;
 const R = 559;
 const COL_SNO = 64;
-const COL_QTY = 470;
-const COL_MODEL = 200;   // product description sub-columns: Item | Model | Serial No.
-const COL_SERIAL = 325;
+const COL_ITEM = 142;    // Ticket ID / Location sits between S.No. and here
+const COL_MODEL = 238;   // product description sub-columns: Item | Model | Serial No.
+const COL_SERIAL = 350;
+const COL_QTY = 491;
 const TABLE_TOP = 232;
 const HEAD_H = 40;
 const TABLE_BOTTOM = 690;
@@ -117,7 +118,7 @@ function drawHeader(doc, challan, copy) {
     .text('Please receive the following material in good condition.', L, 217, { lineBreak: false });
 }
 
-/** subBottom: where the Item/Model/Serial lines stop; bodyBottom: where the S.No. line stops. */
+/** subBottom: where the Ticket/Item/Model/Serial lines stop; bodyBottom: where the S.No. line stops. */
 function drawTableFrame(doc, bottom, subBottom = bottom, bodyBottom = bottom) {
   const midY = TABLE_TOP + HEAD_H / 2; // line between "PRODUCT DESCRIPTION" and its sub-headings
   doc.lineWidth(1.3).strokeColor('#111');
@@ -126,19 +127,21 @@ function drawTableFrame(doc, bottom, subBottom = bottom, bodyBottom = bottom) {
   doc.moveTo(COL_SNO, TABLE_TOP).lineTo(COL_SNO, bodyBottom).stroke();
   doc.moveTo(COL_QTY, TABLE_TOP).lineTo(COL_QTY, bottom).stroke();
   // Product description split into Item | Model | Serial No.
+  doc.moveTo(COL_ITEM, TABLE_TOP).lineTo(COL_ITEM, subBottom).stroke();
   doc.lineWidth(0.9);
-  doc.moveTo(COL_SNO, midY).lineTo(COL_QTY, midY).stroke();
+  doc.moveTo(COL_ITEM, midY).lineTo(COL_QTY, midY).stroke();
   doc.moveTo(COL_MODEL, midY).lineTo(COL_MODEL, subBottom).stroke();
   doc.moveTo(COL_SERIAL, midY).lineTo(COL_SERIAL, subBottom).stroke();
   doc.lineWidth(1.3);
 
   doc.fillColor('#111');
   doc.font('Helvetica-Bold').fontSize(8).text('S.No.', L, TABLE_TOP + HEAD_H / 2 - 4, { width: COL_SNO - L, align: 'center' });
+  doc.fontSize(9.5).text('TICKET ID /\nLOCATION', COL_SNO, TABLE_TOP + HEAD_H / 2 - 10, { width: COL_ITEM - COL_SNO, align: 'center' });
   doc.fontSize(11.5)
-    .text('PRODUCT DESCRIPTION', COL_SNO, TABLE_TOP + 5, { width: COL_QTY - COL_SNO, align: 'center' })
-    .text('QUANTITY', COL_QTY, TABLE_TOP + HEAD_H / 2 - 5, { width: R - COL_QTY, align: 'center' });
+    .text('PRODUCT DESCRIPTION', COL_ITEM, TABLE_TOP + 5, { width: COL_QTY - COL_ITEM, align: 'center' })
+    .fontSize(10.5).text('QUANTITY', COL_QTY, TABLE_TOP + HEAD_H / 2 - 4, { width: R - COL_QTY, align: 'center' });
   doc.fontSize(9.5)
-    .text('ITEM', COL_SNO, midY + 5, { width: COL_MODEL - COL_SNO, align: 'center' })
+    .text('ITEM', COL_ITEM, midY + 5, { width: COL_MODEL - COL_ITEM, align: 'center' })
     .text('MODEL', COL_MODEL, midY + 5, { width: COL_SERIAL - COL_MODEL, align: 'center' })
     .text('SERIAL NO.', COL_SERIAL, midY + 5, { width: COL_QTY - COL_SERIAL, align: 'center' });
 }
@@ -182,36 +185,56 @@ const NOTE_MAX_H = 64;
 const extraSerialLine = (it) =>
   it.serials && it.serials.length ? `S/N: ${it.serials.join(', ')}` : '';
 
-/** Product description cells: Item | Model | Serial No. (serial in black bold). */
+/** Row cells: Ticket ID / Location | Item | Model | Serial No. (serial in black bold). */
 const SN_FS = 11;             // serial number: a little larger and bold
 const cellW = (a, b) => b - a - 2 * CELL_PAD;
+
+/** Sets the font, shrinking it (to 7.5pt at most) so the longest word fits on one line. */
+function fitFont(doc, text, width, size, font = 'Helvetica', spacing = 0) {
+  const words = String(text).split(/\s+/);
+  let s = size;
+  doc.font(font).fontSize(s);
+  while (s > 7.5 && words.some((w) => doc.widthOfString(w, { characterSpacing: spacing }) > width)) doc.fontSize(s -= 0.25);
+  return doc;
+}
+
+const SN_SPACING = 0.2;
+const SN_W = cellW(COL_SERIAL, COL_QTY) - 4;
+const TEXT_CELLS = [ // field, left, right
+  ['ticketLocation', COL_SNO, COL_ITEM],
+  ['itemName', COL_ITEM, COL_MODEL],
+  ['model', COL_MODEL, COL_SERIAL],
+];
 
 function serialText(it) {
   return it.description || '';
 }
 
 function descHeight(doc, it) {
-  const hi = doc.font('Helvetica').fontSize(BODY_FS).heightOfString(it.itemName || '-', { width: cellW(COL_SNO, COL_MODEL) });
-  const hm = doc.font('Helvetica').fontSize(BODY_FS).heightOfString(it.model || '-', { width: cellW(COL_MODEL, COL_SERIAL) });
-  let hs = doc.font('Helvetica-Bold').fontSize(SN_FS).heightOfString(serialText(it) || '-', { width: cellW(COL_SERIAL, COL_QTY) - 4 });
+  const heights = TEXT_CELLS.map(([field, a, b]) => {
+    const text = it[field] || '-';
+    return fitFont(doc, text, cellW(a, b), BODY_FS).heightOfString(text, { width: cellW(a, b) });
+  });
+  const sn = serialText(it) || '-';
+  let hs = fitFont(doc, sn, SN_W, SN_FS, 'Helvetica-Bold', SN_SPACING).heightOfString(sn, { width: SN_W, characterSpacing: SN_SPACING });
   const extra = extraSerialLine(it);
   if (extra) hs += 2 + doc.font('Helvetica').fontSize(SERIAL_FS).heightOfString(extra, { width: cellW(COL_SERIAL, COL_QTY) });
-  return Math.max(hi, hm, hs);
+  return Math.max(...heights, hs);
 }
 
-function drawDesc(doc, it, _x, y) {
-  doc.font('Helvetica').fontSize(BODY_FS).fillColor('#111');
-  doc.text(it.itemName || '', COL_SNO + CELL_PAD, y, { width: cellW(COL_SNO, COL_MODEL) });
-  doc.text(it.model || '', COL_MODEL + CELL_PAD, y, { width: cellW(COL_MODEL, COL_SERIAL) });
+function drawDesc(doc, it, y) {
+  doc.fillColor('#111');
+  for (const [field, a, b] of TEXT_CELLS) {
+    const text = it[field] || '';
+    if (text) fitFont(doc, text, cellW(a, b), BODY_FS).text(text, a + CELL_PAD, y, { width: cellW(a, b) });
+  }
 
   const sn = serialText(it);
-  const sw = cellW(COL_SERIAL, COL_QTY) - 4;
   let sy = y;
   if (sn) {
-    doc.font('Helvetica-Bold').fontSize(SN_FS);
-    const h = doc.heightOfString(sn, { width: sw });
-    doc.font('Helvetica-Bold').fontSize(SN_FS).fillColor('#000')
-      .text(sn, COL_SERIAL + CELL_PAD, y - 0.5, { width: sw, characterSpacing: 0.2 });
+    const opts = { width: SN_W, characterSpacing: SN_SPACING };
+    const h = fitFont(doc, sn, SN_W, SN_FS, 'Helvetica-Bold', SN_SPACING).heightOfString(sn, opts);
+    doc.fillColor('#000').text(sn, COL_SERIAL + CELL_PAD, y - 0.5, opts);
     sy = y + h + 2;
   }
   const extra = extraSerialLine(it);
@@ -219,7 +242,7 @@ function drawDesc(doc, it, _x, y) {
   doc.font('Helvetica').fontSize(BODY_FS).fillColor('#111');
 }
 
-/** Height of the red note box (0 when there is no note). It sits inside the description column. */
+/** Height of the red note box (0 when there is no note). It spans the Ticket to Serial No. columns. */
 function noteBlockHeight(doc, note) {
   if (!note) return 0;
   doc.font('Helvetica-Bold').fontSize(NOTE_FS);
@@ -283,7 +306,7 @@ function drawCopy(doc, challan, copy, pages, note, noteH, total) {
     for (const r of rows) {
       doc.fillColor('#111').font('Helvetica').fontSize(BODY_FS);
       doc.text(String(r.sno), L, y, { width: COL_SNO - L, align: 'center' });
-      drawDesc(doc, r, COL_SNO + CELL_PAD, y);
+      drawDesc(doc, r, y);
       doc.text(r.quantity, COL_QTY + CELL_PAD, y, { width: R - COL_QTY - 2 * CELL_PAD, align: 'center' });
       y += r.h;
     }

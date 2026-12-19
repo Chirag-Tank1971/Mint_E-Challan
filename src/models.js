@@ -8,6 +8,7 @@ const Counter = mongoose.model('Counter', counterSchema);
 
 const itemSchema = new mongoose.Schema(
   {
+    ticketLocation: { type: String, trim: true, default: '' }, // ticket ID and/or site location
     itemName: { type: String, trim: true, default: '' },
     model: { type: String, trim: true, default: '' },
     description: { type: String, required: true, trim: true }, // serial number

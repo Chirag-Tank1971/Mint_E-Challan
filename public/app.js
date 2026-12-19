@@ -304,6 +304,7 @@ function addSerial(raw) {
   // Reuse a blank row if there is one, otherwise append
   let tr = rows.find((r) => !descOf(r) && !r.querySelector('[name=quantity]').value.trim());
   if (!tr) { tr = itemRow(); items.appendChild(tr); }
+  tr.querySelector('[name=ticketLocation]').value = ($('#ticket-box')?.value || '').trim();
   tr.querySelector('[name=itemName]').value = ($('#item-box')?.value || '').trim();
   tr.querySelector('[name=model]').value = ($('#model-box')?.value || '').trim();
   tr.querySelector('[name=description]').value = s;
@@ -316,11 +317,12 @@ function addSerial(raw) {
   return true;
 }
 
-function itemRow(item = { itemName: '', model: '', description: '', quantity: '' }) {
+function itemRow(item = { ticketLocation: '', itemName: '', model: '', description: '', quantity: '' }) {
   const tr = document.createElement('tr');
   tr.className = 'item-row';
   tr.innerHTML = `
     <td class="sno"><span class="sno-num"></span></td>
+    <td class="ticket"><input name="ticketLocation" placeholder="Ticket / location" value="${esc(item.ticketLocation)}" autocomplete="off" /></td>
     <td class="item"><input name="itemName" placeholder="Item name" value="${esc(item.itemName)}" autocomplete="off" /></td>
     <td class="model"><input name="model" placeholder="Model no." value="${esc(item.model)}" autocomplete="off" /></td>
     <td>
@@ -405,6 +407,7 @@ async function renderForm(id) {
     form.note.value = existing.note || '';
     existing.items.forEach((it) => items.appendChild(itemRow(it)));
     $('#model-box').value = existing.items.at(-1)?.model || '';
+    $('#ticket-box').value = existing.items.at(-1)?.ticketLocation || '';
     $('#item-box').value = existing.items.at(-1)?.itemName || '';
   } else {
     form.date.value = toInputDate();
@@ -433,6 +436,10 @@ async function renderForm(id) {
   // Model number stays set for every serial scanned after it.
   // Enter (or scanning the model barcode) moves on to the serial box.
   // Item name works the same way; Enter moves on to the model box.
+  // Ticket ID / Location too; Enter moves on to the item box.
+  $('#ticket-box').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); $('#item-box').focus(); }
+  });
   $('#item-box').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); $('#model-box').focus(); }
   });
@@ -475,12 +482,13 @@ async function renderForm(id) {
     form.querySelectorAll('.invalid').forEach((el) => el.classList.remove('invalid'));
     const rows = [...items.querySelectorAll('tr')].map((tr) => ({
       tr,
+      ticketLocation: tr.querySelector('[name=ticketLocation]').value.trim(),
       itemName: tr.querySelector('[name=itemName]').value.trim(),
       model: tr.querySelector('[name=model]').value.trim(),
       description: tr.querySelector('[name=description]').value.trim(),
       quantity: tr.querySelector('[name=quantity]').value.trim(),
     }));
-    const filled = rows.filter((r) => r.itemName || r.model || r.description || r.quantity);
+    const filled = rows.filter((r) => r.ticketLocation || r.itemName || r.model || r.description || r.quantity);
     let bad = false;
     if (!form.partyName.value.trim()) { form.partyName.classList.add('invalid'); bad = true; }
     if (!form.date.value) { form.date.classList.add('invalid'); bad = true; }
@@ -508,7 +516,7 @@ async function renderForm(id) {
       address2: form.address2.value.trim(),
       date: form.date.value,
       note: form.note.value.trim(),
-      items: filled.map(({ itemName, model, description, quantity }) => ({ itemName, model, description, quantity })),
+      items: filled.map(({ ticketLocation, itemName, model, description, quantity }) => ({ ticketLocation, itemName, model, description, quantity })),
     };
     const btn = $('#save-btn');
     btn.disabled = true;
